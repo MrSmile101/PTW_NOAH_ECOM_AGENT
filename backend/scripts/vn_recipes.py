@@ -1,0 +1,531 @@
+"""Bộ công thức món Việt để seed (dùng tạm trước khi có web scraping thật).
+
+Mỗi công thức tham chiếu nguyên liệu bằng `slug` trong scripts/vn_ingredients.py.
+`ingredients`: list (slug, quantity, unit, raw_text). `steps` / `tips`: list câu, seed vào
+`recipes.instructions` / `recipes.tips` (mỗi ý 1 dòng).
+"""
+
+from __future__ import annotations
+
+from typing import TypedDict
+
+
+class RecipeIngredientSeed(TypedDict):
+    slug: str
+    quantity: float | None
+    unit: str | None
+    raw_text: str
+
+
+class RecipeSeed(TypedDict):
+    slug: str
+    title: str
+    description: str
+    image_url: str | None
+    servings: int
+    prep_minutes: int
+    total_kcal: float
+    protein_g: float
+    carb_g: float
+    fat_g: float
+    ingredients: list[RecipeIngredientSeed]
+    steps: list[str]
+    tips: list[str]
+
+
+def _ri(slug: str, qty: float | None, unit: str | None, raw: str) -> RecipeIngredientSeed:
+    return {"slug": slug, "quantity": qty, "unit": unit, "raw_text": raw}
+
+
+RECIPES: list[RecipeSeed] = [
+    {
+        "slug": "canh-chua-ca-loc",
+        "title": "Canh chua cá lóc",
+        "description": "Canh chua miền Nam: vị chua thanh của me, ngọt của dứa và cá lóc tươi.",
+        "image_url": None,
+        "servings": 4,
+        "prep_minutes": 40,
+        "total_kcal": 240,
+        "protein_g": 22,
+        "carb_g": 14,
+        "fat_g": 9,
+        "ingredients": [
+            _ri("ca-loc", 500, "g", "500g cá lóc cắt khúc"),
+            _ri("me-chua", 40, "g", "40g me vắt lấy nước"),
+            _ri("ca-chua", 2, "quả", "2 quả cà chua bổ múi cau"),
+            _ri("dua-thom", 150, "g", "150g dứa thái miếng"),
+            _ri("gia-do", 100, "g", "100g giá đỗ"),
+            _ri("dau-bap", 5, "quả", "5 quả đậu bắp cắt xéo"),
+            _ri("rau-can", 50, "g", "50g rau cần cắt khúc"),
+            _ri("ngo-gai", 10, "g", "vài lá ngò gai"),
+            _ri("rau-ram", 10, "g", "một ít rau răm"),
+            _ri("toi", 2, "nhánh", "2 nhánh tỏi băm"),
+            _ri("hanh-tim", 2, "củ", "2 củ hành tím băm"),
+            _ri("nuoc-mam", 2, "muỗng canh", "2 muỗng canh nước mắm"),
+            _ri("duong", 1, "muỗng canh", "1 muỗng canh đường"),
+            _ri("ot-tuoi", 1, "quả", "1 quả ớt"),
+        ],
+        "steps": [
+            "Ướp cá với chút nước mắm, tiêu 15 phút. Ngâm me với nước ấm, dầm lấy nước cốt.",
+            "Phi thơm tỏi hành, cho cà chua vào xào mềm rồi đổ khoảng 1.5 lít nước, đun sôi.",
+            "Cho nước me vào, nêm nước mắm + đường. Thả cá vào nấu lửa vừa 7–10 phút, hớt bọt.",
+            "Cho dứa, đậu bắp nấu 2 phút, cuối cùng cho giá đỗ và rau cần, tắt bếp.",
+            "Rắc ngò gai, rau răm, ớt. Chan lên cơm hoặc ăn kèm bún.",
+        ],
+        "tips": [
+            "Không khuấy mạnh sau khi thả cá để cá không bị nát.",
+            "Nêm nước me từ từ, nếm tới độ chua vừa miệng rồi mới cân bằng đường.",
+            "Giá đỗ và rau thơm cho vào sau cùng để giữ độ giòn.",
+        ],
+    },
+    {
+        "slug": "thit-kho-trung",
+        "title": "Thịt kho hột vịt",
+        "description": "Món kho ngày Tết: thịt ba chỉ và trứng vịt kho nước dừa, màu cánh gián.",
+        "image_url": None,
+        "servings": 6,
+        "prep_minutes": 90,
+        "total_kcal": 430,
+        "protein_g": 24,
+        "carb_g": 8,
+        "fat_g": 33,
+        "ingredients": [
+            _ri("thit-ba-chi", 800, "g", "800g thịt ba chỉ cắt miếng vuông"),
+            _ri("trung-vit", 6, "quả", "6 quả trứng vịt luộc bóc vỏ"),
+            _ri("nuoc-cot-dua", 400, "ml", "400ml nước dừa tươi"),
+            _ri("nuoc-mam", 4, "muỗng canh", "4 muỗng canh nước mắm"),
+            _ri("duong", 2, "muỗng canh", "2 muỗng canh đường (thắng nước màu)"),
+            _ri("hanh-tim", 3, "củ", "3 củ hành tím"),
+            _ri("toi", 3, "nhánh", "3 nhánh tỏi"),
+            _ri("tieu", 1, "muỗng cà phê", "1 muỗng cà phê tiêu"),
+            _ri("ot-tuoi", 2, "quả", "2 quả ớt"),
+        ],
+        "steps": [
+            "Ướp thịt với nước mắm, hành tỏi băm, tiêu, chút đường trong 30 phút.",
+            "Thắng đường thành nước màu cánh gián, cho thịt vào đảo săn.",
+            "Đổ nước dừa xâm xấp mặt thịt, đun sôi rồi hạ nhỏ lửa, hớt bọt.",
+            "Kho 45–60 phút cho thịt mềm, cho trứng vào kho thêm 15 phút, nêm lại.",
+        ],
+        "tips": [
+            "Kho lửa liu riu, không đậy kín nắp để nước trong và thịt trong.",
+            "Cho trứng vào muộn để lòng đỏ không bị chai.",
+            "Nước màu chỉ cần vàng cánh gián; thắng quá tay sẽ đắng.",
+        ],
+    },
+    {
+        "slug": "ca-basa-kho-to",
+        "title": "Cá basa kho tộ",
+        "description": "Cá basa kho nước hàng đậm đà, cay nhẹ, ăn với cơm nóng.",
+        "image_url": None,
+        "servings": 3,
+        "prep_minutes": 35,
+        "total_kcal": 250,
+        "protein_g": 18,
+        "carb_g": 6,
+        "fat_g": 17,
+        "ingredients": [
+            _ri("ca-basa", 500, "g", "500g cá basa cắt khúc"),
+            _ri("nuoc-mam", 3, "muỗng canh", "3 muỗng canh nước mắm"),
+            _ri("duong", 1.5, "muỗng canh", "1.5 muỗng canh đường"),
+            _ri("tieu", 1, "muỗng cà phê", "1 muỗng cà phê tiêu"),
+            _ri("hanh-tim", 3, "củ", "3 củ hành tím"),
+            _ri("toi", 3, "nhánh", "3 nhánh tỏi"),
+            _ri("ot-tuoi", 2, "quả", "2 quả ớt"),
+            _ri("dau-an", 1, "muỗng canh", "1 muỗng canh dầu ăn"),
+        ],
+        "steps": [
+            "Rửa cá với nước muối loãng cho bớt tanh, để ráo. Ướp cá 20 phút với nước mắm, đường, tiêu, hành tỏi.",
+            "Thắng chút đường lấy màu trong nồi đất, cho cá vào áp cạnh.",
+            "Rót nước sôi xâm xấp, kho lửa nhỏ 20 phút cho cá thấm, rưới dầu ăn và rắc tiêu, ớt.",
+        ],
+        "tips": [
+            "Dùng nồi đất giữ nhiệt tốt, cá thấm đều hơn.",
+            "Cho nước sôi (không phải nước lạnh) khi kho để thịt cá không bị co cứng.",
+        ],
+    },
+    {
+        "slug": "rau-muong-xao-toi",
+        "title": "Rau muống xào tỏi",
+        "description": "Món xào 10 phút: rau muống xanh giòn, dậy mùi tỏi phi.",
+        "image_url": None,
+        "servings": 3,
+        "prep_minutes": 12,
+        "total_kcal": 90,
+        "protein_g": 4,
+        "carb_g": 6,
+        "fat_g": 6,
+        "ingredients": [
+            _ri("rau-muong", 1, "bó", "1 bó rau muống nhặt cọng"),
+            _ri("toi", 4, "nhánh", "4 nhánh tỏi băm"),
+            _ri("dau-an", 2, "muỗng canh", "2 muỗng canh dầu ăn"),
+            _ri("hat-nem", 1, "muỗng cà phê", "1 muỗng cà phê hạt nêm"),
+            _ri("nuoc-mam", 1, "muỗng cà phê", "1 muỗng cà phê nước mắm"),
+        ],
+        "steps": [
+            "Chần rau muống qua nước sôi có chút muối và dầu 30 giây, vớt ra ngâm nước đá.",
+            "Phi vàng nửa chỗ tỏi, cho rau vào xào lửa lớn, nêm hạt nêm + nước mắm.",
+            "Tắt bếp, rắc phần tỏi phi còn lại lên trên.",
+        ],
+        "tips": [
+            "Chần rồi ngâm nước đá giúp rau xanh và giòn.",
+            "Xào lửa thật lớn và nhanh tay để rau không ra nước.",
+        ],
+    },
+    {
+        "slug": "trung-chien-hanh",
+        "title": "Trứng chiên hành lá",
+        "description": "Món cơ bản: trứng gà đánh bông chiên vàng với hành lá.",
+        "image_url": None,
+        "servings": 2,
+        "prep_minutes": 8,
+        "total_kcal": 200,
+        "protein_g": 13,
+        "carb_g": 2,
+        "fat_g": 16,
+        "ingredients": [
+            _ri("trung-ga", 3, "quả", "3 quả trứng gà"),
+            _ri("hanh-la", 2, "nhánh", "2 nhánh hành lá cắt nhỏ"),
+            _ri("nuoc-mam", 1, "muỗng cà phê", "1 muỗng cà phê nước mắm"),
+            _ri("tieu", None, None, "một ít tiêu"),
+            _ri("dau-an", 2, "muỗng canh", "2 muỗng canh dầu ăn"),
+        ],
+        "steps": [
+            "Đánh tan trứng với nước mắm, tiêu, hành lá.",
+            "Làm nóng dầu, đổ trứng vào chiên lửa vừa, khi mặt dưới se thì lật.",
+            "Chiên thêm 1 phút cho vàng đều, gấp đôi và lấy ra.",
+        ],
+        "tips": [
+            "Cho 1 thìa nước lọc vào trứng để trứng mềm xốp hơn.",
+            "Dầu đủ nóng mới đổ trứng để không bị bết chảo.",
+        ],
+    },
+    {
+        "slug": "bo-xao-hanh-tay",
+        "title": "Bò xào hành tây",
+        "description": "Thịt bò mềm xào nhanh với hành tây, đậm vị dầu hào.",
+        "image_url": None,
+        "servings": 3,
+        "prep_minutes": 20,
+        "total_kcal": 260,
+        "protein_g": 24,
+        "carb_g": 8,
+        "fat_g": 15,
+        "ingredients": [
+            _ri("thit-bo", 300, "g", "300g thịt bò thái lát mỏng"),
+            _ri("hanh-tay", 1, "củ", "1 củ hành tây bổ múi"),
+            _ri("toi", 3, "nhánh", "3 nhánh tỏi băm"),
+            _ri("dau-hao", 1, "muỗng canh", "1 muỗng canh dầu hào"),
+            _ri("nuoc-tuong", 1, "muỗng canh", "1 muỗng canh nước tương"),
+            _ri("tieu", None, None, "tiêu"),
+            _ri("dau-an", 2, "muỗng canh", "2 muỗng canh dầu ăn"),
+        ],
+        "steps": [
+            "Ướp bò với dầu hào, nước tương, tỏi, tiêu và 1 thìa dầu ăn trong 15 phút.",
+            "Phi thơm tỏi, cho bò vào xào lửa lớn tới khi vừa chín tái thì trút ra.",
+            "Xào hành tây tới trong, cho bò vào đảo nhanh 30 giây rồi tắt bếp.",
+        ],
+        "tips": [
+            "Xào bò riêng rồi trút ra, tránh nấu quá lâu làm bò dai.",
+            "Hành tây nên còn độ giòn ngọt, không xào nhũn.",
+        ],
+    },
+    {
+        "slug": "canh-mong-toi-tom",
+        "title": "Canh mồng tơi nấu tôm",
+        "description": "Canh mát ngày hè: mồng tơi nấu với tôm tươi giã nhuyễn.",
+        "image_url": None,
+        "servings": 4,
+        "prep_minutes": 20,
+        "total_kcal": 70,
+        "protein_g": 8,
+        "carb_g": 4,
+        "fat_g": 2,
+        "ingredients": [
+            _ri("mong-toi", 1, "bó", "1 bó mồng tơi nhặt lá"),
+            _ri("tom-su", 150, "g", "150g tôm bóc vỏ, giã dập"),
+            _ri("hanh-tim", 2, "củ", "2 củ hành tím băm"),
+            _ri("nuoc-mam", 1, "muỗng canh", "1 muỗng canh nước mắm"),
+            _ri("hat-nem", 1, "muỗng cà phê", "1 muỗng cà phê hạt nêm"),
+        ],
+        "steps": [
+            "Phi thơm hành tím, cho tôm vào xào săn, nêm chút nước mắm.",
+            "Đổ khoảng 1.2 lít nước, đun sôi rồi nêm hạt nêm.",
+            "Cho mồng tơi vào, nước sôi lại là tắt bếp ngay.",
+        ],
+        "tips": [
+            "Không nấu mồng tơi quá lâu, lá sẽ nhũn và mất màu xanh.",
+            "Giã dập tôm giúp nước canh ngọt hơn.",
+        ],
+    },
+    {
+        "slug": "dau-hu-sot-ca",
+        "title": "Đậu hũ sốt cà chua",
+        "description": "Món chay/mặn đều hợp: đậu hũ chiên vàng rưới sốt cà chua sánh.",
+        "image_url": None,
+        "servings": 3,
+        "prep_minutes": 25,
+        "total_kcal": 180,
+        "protein_g": 11,
+        "carb_g": 10,
+        "fat_g": 11,
+        "ingredients": [
+            _ri("dau-phu", 3, "miếng", "3 miếng đậu hũ cắt vuông"),
+            _ri("ca-chua", 3, "quả", "3 quả cà chua băm nhỏ"),
+            _ri("hanh-la", 2, "nhánh", "2 nhánh hành lá"),
+            _ri("toi", 2, "nhánh", "2 nhánh tỏi băm"),
+            _ri("hat-nem", 1, "muỗng cà phê", "1 muỗng cà phê hạt nêm"),
+            _ri("duong", 1, "muỗng cà phê", "1 muỗng cà phê đường"),
+            _ri("dau-an", 3, "muỗng canh", "3 muỗng canh dầu ăn"),
+        ],
+        "steps": [
+            "Chiên đậu hũ vàng các mặt, để ra giấy thấm dầu.",
+            "Phi tỏi, cho cà chua vào xào nhuyễn thành sốt, nêm hạt nêm + đường.",
+            "Cho đậu hũ vào rim 3–4 phút cho thấm, rắc hành lá.",
+        ],
+        "tips": [
+            "Đậu hũ để ráo thật khô trước khi chiên để không bắn dầu.",
+            "Thêm chút nước lọc nếu sốt quá đặc.",
+        ],
+    },
+    {
+        "slug": "suon-xao-chua-ngot",
+        "title": "Sườn xào chua ngọt",
+        "description": "Sườn non chiên giòn áo sốt chua ngọt bóng đẹp.",
+        "image_url": None,
+        "servings": 4,
+        "prep_minutes": 45,
+        "total_kcal": 380,
+        "protein_g": 22,
+        "carb_g": 18,
+        "fat_g": 24,
+        "ingredients": [
+            _ri("suon-heo", 600, "g", "600g sườn non chặt khúc"),
+            _ri("ca-chua", 2, "quả", "2 quả cà chua"),
+            _ri("dua-thom", 100, "g", "100g dứa thái miếng"),
+            _ri("toi", 3, "nhánh", "3 nhánh tỏi"),
+            _ri("hanh-tim", 2, "củ", "2 củ hành tím"),
+            _ri("duong", 2, "muỗng canh", "2 muỗng canh đường"),
+            _ri("giam", 2, "muỗng canh", "2 muỗng canh giấm"),
+            _ri("nuoc-mam", 2, "muỗng canh", "2 muỗng canh nước mắm"),
+            _ri("dau-an", 3, "muỗng canh", "3 muỗng canh dầu ăn"),
+        ],
+        "steps": [
+            "Luộc sơ sườn 3 phút, rửa sạch. Ướp 20 phút với chút nước mắm, hành tỏi.",
+            "Chiên sườn vàng đều rồi trút ra.",
+            "Pha sốt: đường + giấm + nước mắm + chút nước. Phi tỏi, cho cà chua, dứa xào mềm, đổ sốt vào.",
+            "Cho sườn vào đảo lửa lớn tới khi sốt sánh và áo đều sườn.",
+        ],
+        "tips": [
+            "Luộc sơ và rửa sạch bọt giúp món không bị hôi và nước sốt trong.",
+            "Nếm sốt trước khi cho sườn: cân bằng chua – ngọt – mặn tuỳ khẩu vị.",
+        ],
+    },
+    {
+        "slug": "ga-kho-gung",
+        "title": "Gà kho gừng",
+        "description": "Món kho ấm bụng: thịt gà kho với nhiều gừng sợi, cay nồng.",
+        "image_url": None,
+        "servings": 4,
+        "prep_minutes": 35,
+        "total_kcal": 260,
+        "protein_g": 27,
+        "carb_g": 6,
+        "fat_g": 13,
+        "ingredients": [
+            _ri("thit-ga", 600, "g", "600g thịt gà chặt miếng"),
+            _ri("gung", 1, "củ", "1 củ gừng lớn thái sợi"),
+            _ri("nuoc-mam", 3, "muỗng canh", "3 muỗng canh nước mắm"),
+            _ri("duong", 1, "muỗng canh", "1 muỗng canh đường"),
+            _ri("tieu", 1, "muỗng cà phê", "1 muỗng cà phê tiêu"),
+            _ri("hanh-tim", 2, "củ", "2 củ hành tím"),
+            _ri("ot-tuoi", 2, "quả", "2 quả ớt"),
+        ],
+        "steps": [
+            "Ướp gà 20 phút với nước mắm, đường, tiêu, nửa chỗ gừng và hành tím.",
+            "Thắng chút đường lấy màu, cho gà vào đảo săn.",
+            "Thêm nước xâm xấp, kho lửa nhỏ 20 phút. Cho phần gừng còn lại và ớt, kho thêm 5 phút.",
+        ],
+        "tips": [
+            "Cho một nửa gừng lúc kho, một nửa lúc gần xong để vừa thấm vừa thơm nồng.",
+            "Kho tới khi nước sốt kẹo lại bám quanh miếng gà là đạt.",
+        ],
+    },
+    {
+        "slug": "ca-nuc-kho-tieu",
+        "title": "Cá nục kho tiêu",
+        "description": "Cá nục kho rục xương, cay tiêu, mặn ngọt hài hoà.",
+        "image_url": None,
+        "servings": 4,
+        "prep_minutes": 40,
+        "total_kcal": 200,
+        "protein_g": 22,
+        "carb_g": 5,
+        "fat_g": 9,
+        "ingredients": [
+            _ri("ca-nuc", 500, "g", "500g cá nục làm sạch"),
+            _ri("nuoc-mam", 3, "muỗng canh", "3 muỗng canh nước mắm"),
+            _ri("duong", 1, "muỗng canh", "1 muỗng canh đường"),
+            _ri("tieu", 1.5, "muỗng cà phê", "1.5 muỗng cà phê tiêu"),
+            _ri("ot-tuoi", 2, "quả", "2 quả ớt"),
+            _ri("hanh-tim", 3, "củ", "3 củ hành tím đập dập"),
+        ],
+        "steps": [
+            "Ướp cá 30 phút với nước mắm, đường, tiêu, hành tím, ớt.",
+            "Xếp cá vào nồi, thắng chút đường lấy màu rồi rưới lên, thêm nước sôi xâm xấp.",
+            "Kho lửa nhỏ 25–30 phút cho tới khi nước cạn sệt, rắc thêm tiêu.",
+        ],
+        "tips": [
+            "Cho ít nước và kho lâu để cá rục, thấm đều.",
+            "Có thể kho 2 lửa (để nguội rồi kho lại) cho đậm vị hơn.",
+        ],
+    },
+    {
+        "slug": "muc-xao-thom",
+        "title": "Mực xào thơm",
+        "description": "Mực giòn xào với dứa, hành tây, cà chua — chua ngọt nhẹ.",
+        "image_url": None,
+        "servings": 3,
+        "prep_minutes": 25,
+        "total_kcal": 180,
+        "protein_g": 18,
+        "carb_g": 12,
+        "fat_g": 7,
+        "ingredients": [
+            _ri("muc", 400, "g", "400g mực làm sạch, khứa vảy rồng"),
+            _ri("dua-thom", 150, "g", "150g dứa thái miếng"),
+            _ri("hanh-tay", 1, "củ", "1 củ hành tây"),
+            _ri("ca-chua", 1, "quả", "1 quả cà chua"),
+            _ri("toi", 3, "nhánh", "3 nhánh tỏi băm"),
+            _ri("dau-hao", 1, "muỗng canh", "1 muỗng canh dầu hào"),
+            _ri("tieu", None, None, "tiêu"),
+            _ri("dau-an", 2, "muỗng canh", "2 muỗng canh dầu ăn"),
+        ],
+        "steps": [
+            "Chần mực qua nước sôi có vài lát gừng 10 giây, vớt ra ngay.",
+            "Phi tỏi, xào hành tây và cà chua tới mềm, nêm dầu hào.",
+            "Cho mực và dứa vào xào lửa lớn 1–2 phút, rắc tiêu rồi tắt bếp.",
+        ],
+        "tips": [
+            "Chần mực thật nhanh rồi xào lửa lớn — nấu lâu mực sẽ dai như cao su.",
+            "Dứa hơi ương (chưa chín hẳn) sẽ giòn và chua nhẹ, hợp món xào.",
+        ],
+    },
+    {
+        "slug": "canh-cai-thit-bam",
+        "title": "Canh cải ngọt thịt bằm",
+        "description": "Canh nhanh cho bữa cơm: cải ngọt nấu với thịt heo bằm.",
+        "image_url": None,
+        "servings": 4,
+        "prep_minutes": 15,
+        "total_kcal": 90,
+        "protein_g": 9,
+        "carb_g": 3,
+        "fat_g": 5,
+        "ingredients": [
+            _ri("cai-ngot", 1, "bó", "1 bó cải ngọt cắt khúc"),
+            _ri("thit-xay", 150, "g", "150g thịt heo bằm"),
+            _ri("hanh-tim", 2, "củ", "2 củ hành tím băm"),
+            _ri("nuoc-mam", 1, "muỗng canh", "1 muỗng canh nước mắm"),
+            _ri("hat-nem", 1, "muỗng cà phê", "1 muỗng cà phê hạt nêm"),
+        ],
+        "steps": [
+            "Ướp thịt bằm với chút nước mắm, tiêu 10 phút.",
+            "Phi hành tím, cho thịt vào xào tơi, đổ 1.2 lít nước đun sôi, hớt bọt.",
+            "Nêm hạt nêm, cho cải vào, sôi lại 1 phút là tắt bếp.",
+        ],
+        "tips": [
+            "Xào thịt cho tơi trước khi thêm nước để canh không bị vón.",
+            "Cải ngọt nhanh chín, cho vào sau cùng để giữ độ giòn.",
+        ],
+    },
+    {
+        "slug": "mien-xao-thap-cam",
+        "title": "Miến xào thập cẩm",
+        "description": "Miến dai xào với trứng, cà rốt, giá và nấm hương.",
+        "image_url": None,
+        "servings": 3,
+        "prep_minutes": 25,
+        "total_kcal": 320,
+        "protein_g": 12,
+        "carb_g": 48,
+        "fat_g": 9,
+        "ingredients": [
+            _ri("mien", 150, "g", "150g miến ngâm mềm"),
+            _ri("trung-ga", 2, "quả", "2 quả trứng gà"),
+            _ri("ca-rot", 1, "củ", "1 củ cà rốt bào sợi"),
+            _ri("gia-do", 100, "g", "100g giá đỗ"),
+            _ri("hanh-la", 2, "nhánh", "2 nhánh hành lá"),
+            _ri("nam-huong-kho", 5, "cái", "5 cái nấm hương ngâm nở, thái sợi"),
+            _ri("nuoc-tuong", 2, "muỗng canh", "2 muỗng canh nước tương"),
+            _ri("dau-an", 2, "muỗng canh", "2 muỗng canh dầu ăn"),
+        ],
+        "steps": [
+            "Ngâm miến nước ấm 5 phút cho mềm, cắt ngắn. Ngâm nấm hương cho nở.",
+            "Chiên sơ trứng thành lát mỏng, thái sợi. Xào cà rốt và nấm hương với chút nước tương.",
+            "Cho miến vào, rưới nước tương, đảo đều lửa vừa. Thêm giá, trứng, hành lá, đảo nhanh rồi tắt bếp.",
+        ],
+        "tips": [
+            "Không ngâm miến quá lâu, miến sẽ bở và dính khi xào.",
+            "Xào lửa vừa và trộn nhẹ tay để sợi miến không đứt vụn.",
+        ],
+    },
+    {
+        "slug": "thit-ba-chi-rang-chay-canh",
+        "title": "Thịt ba chỉ rang cháy cạnh",
+        "description": "Ba chỉ rang tới khi cạnh vàng giòn, đậm nước mắm đường.",
+        "image_url": None,
+        "servings": 3,
+        "prep_minutes": 30,
+        "total_kcal": 440,
+        "protein_g": 16,
+        "carb_g": 7,
+        "fat_g": 39,
+        "ingredients": [
+            _ri("thit-ba-chi", 400, "g", "400g thịt ba chỉ thái miếng mỏng"),
+            _ri("nuoc-mam", 2, "muỗng canh", "2 muỗng canh nước mắm"),
+            _ri("duong", 1, "muỗng canh", "1 muỗng canh đường"),
+            _ri("toi", 3, "nhánh", "3 nhánh tỏi băm"),
+            _ri("hanh-tim", 2, "củ", "2 củ hành tím băm"),
+            _ri("ot-tuoi", 1, "quả", "1 quả ớt"),
+            _ri("tieu", None, None, "tiêu"),
+        ],
+        "steps": [
+            "Cho thịt vào chảo với chút nước, rang lửa vừa tới khi thịt tiết mỡ và săn lại.",
+            "Gạt thịt sang một bên, phi tỏi hành với phần mỡ đó cho thơm.",
+            "Nêm nước mắm + đường, đảo đều tới khi thịt cháy cạnh và nước sốt keo lại. Rắc tiêu, ớt.",
+        ],
+        "tips": [
+            "Dùng chính mỡ thịt tiết ra để rang, không cần thêm dầu.",
+            "Cho đường vào cuối và đảo nhanh để không bị khét.",
+        ],
+    },
+    {
+        "slug": "canh-bi-do-tom",
+        "title": "Canh bí đỏ nấu tôm",
+        "description": "Canh ngọt tự nhiên: bí đỏ bở nấu với tôm tươi.",
+        "image_url": None,
+        "servings": 4,
+        "prep_minutes": 25,
+        "total_kcal": 110,
+        "protein_g": 9,
+        "carb_g": 12,
+        "fat_g": 3,
+        "ingredients": [
+            _ri("bi-do", 400, "g", "400g bí đỏ gọt vỏ, cắt miếng"),
+            _ri("tom-su", 150, "g", "150g tôm bóc vỏ"),
+            _ri("hanh-tim", 2, "củ", "2 củ hành tím băm"),
+            _ri("hanh-la", 2, "nhánh", "2 nhánh hành lá"),
+            _ri("nuoc-mam", 1, "muỗng canh", "1 muỗng canh nước mắm"),
+            _ri("hat-nem", 1, "muỗng cà phê", "1 muỗng cà phê hạt nêm"),
+        ],
+        "steps": [
+            "Phi thơm hành tím, cho tôm vào xào săn, nêm chút nước mắm.",
+            "Đổ 1.2 lít nước, đun sôi rồi cho bí đỏ vào nấu 10–12 phút cho mềm.",
+            "Nêm hạt nêm vừa ăn, rắc hành lá rồi tắt bếp.",
+        ],
+        "tips": [
+            "Bí đỏ già (vỏ cứng, ruột đặc) sẽ bở và ngọt hơn bí non.",
+            "Không cần nhiều gia vị vì bí và tôm đã rất ngọt.",
+        ],
+    },
+]
