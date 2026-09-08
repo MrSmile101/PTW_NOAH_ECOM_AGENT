@@ -426,9 +426,11 @@ Xem đầy đủ ở mục 3.1 & 3.3. Tóm tắt: nền `#0A0A0B` / surface `#14
   - Cài Git 2.55 (`C:\Program Files\Git`), thêm vào USER PATH. `git config --global`: `user.name=manhpt`, `user.email=phantrongmanh24405@gmail.com`, `init.defaultBranch=main`.
   - Thêm `.gitattributes` (chuẩn hoá LF, `.ps1`/`.bat` giữ CRLF, đánh dấu binary). Thêm `.claude/settings.local.json` vào `.gitignore`.
   - `git init` + commit đầu (`651bede`, 107 file — không lọt `node_modules`/`.venv`/`.env`). Remote `origin` = `https://github.com/MrSmile101/nutrimatch.git`. `git push -u origin main` OK (auth qua Git Credential Manager, cửa sổ trình duyệt).
-- **Test:** không đụng code app — không chạy. Verify: `git ls-remote` thấy `main` trên remote, `git status` sạch, staged list không có file nhạy cảm.
+  - User đã mời thành viên team trên GitHub.
+  - **`SETUP.md`** (thư mục gốc) — hướng dẫn onboard Windows + VS Code: cài Git/Node/Python 3.14/PostgreSQL 16, clone bằng "Git: Clone" trong VS Code, `bootstrap_db.sql`, dựng backend `.venv` + seed, frontend `npm`, chọn interpreter, checklist trước PR, quy trình `feat/*` branch, bảng sự cố thường gặp, ghi chú Mac/Linux. `.vscode/extensions.json` (Python/Ruff/ESLint/Prettier/Tailwind/GitLens) — `.gitignore` mở cho `extensions.json` + `launch.json`. `README.md` trỏ thành viên mới sang `SETUP.md`.
+- **Test:** không đụng code app — không chạy. Verify: `git ls-remote` thấy `main`, `git status` sạch, staged list không có file nhạy cảm. Commit `eade800`.
 - **Tiếp theo (chưa làm, đề xuất cho session sau):**
-  - `SETUP.md` + `scripts/setup.ps1` (onboard native Windows 1 lệnh) — nhờ 1 thành viên test trên máy sạch.
+  - `scripts/setup.ps1` — gói mục 2–4 của `SETUP.md` thành 1 lệnh (tuỳ chọn). Nhờ 1 thành viên test `SETUP.md` trên máy sạch.
   - `.github/workflows/ci.yml` (backend: ruff+black+pytest với service Postgres; frontend: lint+build+test).
   - `CONTRIBUTING.md` (gom `claude.md` §6, §10), PR/Issue template.
   - Bảo vệ nhánh `main` trên GitHub (require PR + 1 approval + status checks).
