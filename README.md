@@ -4,6 +4,8 @@ Nền tảng Web quản lý nguyên liệu nấu ăn (ngách ẩm thực Việt 
 
 Xem định hướng đầy đủ ở [`claude.md`](./claude.md).
 
+> **Thành viên team mới:** làm theo [`SETUP.md`](./SETUP.md) để clone + chạy dự án trên máy.
+
 ## Cấu trúc
 
 ```
