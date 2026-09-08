@@ -418,3 +418,19 @@ Xem đầy đủ ở mục 3.1 & 3.3. Tóm tắt: nền `#0A0A0B` / surface `#14
   - `requirements*.txt` giờ là range mở — khi lên staging/prod nên pin theo `requirements.lock.txt`.
   - Macro nguyên liệu vẫn là số gần đúng; selector spider vẫn là giả định.
   - Chưa chốt tên sản phẩm, phương án auth.
+
+### 2026-09-08 (session 6 — đưa dự án lên GitHub)
+- **Bối cảnh:** user muốn team cùng đóng góp tính năng. Trước session này dự án chưa có version control.
+- **Đã làm:**
+  - Tư vấn quy trình cộng tác: GitHub private repo, không Docker (team setup Postgres/Python native trên Windows), branch `feat/*` + PR review + CI, chia việc theo `features/` (F4/F5/F6/Auth song song), 3 điểm nóng cần điều phối: migration Alembic (lịch sử tuyến tính), `tokens.css`/design system (1 owner), hợp đồng API chốt trước.
+  - Cài Git 2.55 (`C:\Program Files\Git`), thêm vào USER PATH. `git config --global`: `user.name=manhpt`, `user.email=phantrongmanh24405@gmail.com`, `init.defaultBranch=main`.
+  - Thêm `.gitattributes` (chuẩn hoá LF, `.ps1`/`.bat` giữ CRLF, đánh dấu binary). Thêm `.claude/settings.local.json` vào `.gitignore`.
+  - `git init` + commit đầu (`651bede`, 107 file — không lọt `node_modules`/`.venv`/`.env`). Remote `origin` = `https://github.com/MrSmile101/nutrimatch.git`. `git push -u origin main` OK (auth qua Git Credential Manager, cửa sổ trình duyệt).
+- **Test:** không đụng code app — không chạy. Verify: `git ls-remote` thấy `main` trên remote, `git status` sạch, staged list không có file nhạy cảm.
+- **Tiếp theo (chưa làm, đề xuất cho session sau):**
+  - `SETUP.md` + `scripts/setup.ps1` (onboard native Windows 1 lệnh) — nhờ 1 thành viên test trên máy sạch.
+  - `.github/workflows/ci.yml` (backend: ruff+black+pytest với service Postgres; frontend: lint+build+test).
+  - `CONTRIBUTING.md` (gom `claude.md` §6, §10), PR/Issue template.
+  - Bảo vệ nhánh `main` trên GitHub (require PR + 1 approval + status checks).
+  - Tạo Issues cho F4/F5/F6/Auth, assign thành viên.
+- **Vấn đề treo:** chưa có `gh` CLI (tạo repo/PR phải làm thủ công trên web). `.claude/settings.json` chứa hook âm thanh path cứng `C:\Users\phant\...` — thành viên khác không có file `.wav`, hook nuốt lỗi nên không sao. Các mục treo cũ ở §12 giữ nguyên.
