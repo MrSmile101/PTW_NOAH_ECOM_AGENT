@@ -1,36 +1,5 @@
-# Node / frontend
-node_modules/
-frontend/dist/
-frontend/coverage/
-*.local
-
-# Python / backend
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-*.egg-info/
-
-# Env & secrets
 .env
-.env.*
-!.env.example
-
-# Editor / OS
-.vscode/*
-!.vscode/extensions.json
-!.vscode/launch.json
-.idea/
-.claude/settings.local.json
+*.local.json
+__pycache__/
 .DS_Store
 Thumbs.db
-
-# Data dumps
-*.sqlite3
-pgdata/
-
-# Local preview screenshots
-.preview/

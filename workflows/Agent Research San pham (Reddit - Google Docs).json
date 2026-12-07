@@ -1,0 +1,312 @@
+{
+  "name": "Agent Research Sản phẩm (Reddit → Google Docs)",
+  "nodes": [
+    {
+      "id": "369d7cd5-7fae-49b8-872e-c5002fa9f119",
+      "name": "Khi nhận tin nhắn chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [-192, 400],
+      "parameters": { "options": { "responseMode": "lastNode" } },
+      "notes": "Tin nhắn mẫu: Gửi link sản phẩm (có thể thêm: số angle, số bài mỗi từ khóa). Ví dụ: https://... 3 angle 2 bài"
+    },
+    {
+      "id": "ab88ac74-c1a6-4cf3-8004-8597d7646144",
+      "name": "Lấy link từ chat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [16, 400],
+      "parameters": {
+        "jsCode": "const input = $input.first().json || {};\nconst text = String(input.chatInput || '');\n\nconst urlMatch = text.match(/https?:\\/\\/[^\\s<>\"'`]+/i);\nif (!urlMatch) {\n  return [{ json: { no_url: true } }];\n}\n\nconst product_url = urlMatch[0].replace(/[)\\]}>,.;:!?]+$/, '');\nconst rest = text.replace(urlMatch[0], ' ');\n\nfunction pickNumber(regex, def, max) {\n  const m = rest.match(regex);\n  if (!m) return def;\n  const n = parseInt(m[1], 10);\n  if (!Number.isFinite(n) || n < 1) return def;\n  return Math.min(n, max);\n}\n\nconst so_angle = pickNumber(/(\\d+)\\s*angle/i, 3, 10);\nconst limit = pickNumber(/(\\d+)\\s*(?:bài|bai)/i, 2, 10);\n\nreturn [{ json: { product_url, so_angle, limit } }];"
+      }
+    },
+    {
+      "id": "49cf0d2a-3fa3-47fc-8633-401d83e30b0b",
+      "name": "Có link?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [240, 400],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 1 },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.product_url }}",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c9890e8e-32c6-4f53-8f41-4c875f774f67",
+      "name": "Cấu hình",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [464, 400],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "product_url", "value": "={{ $('Lấy link từ chat').first().json.product_url }}", "type": "string" },
+            { "id": "a2", "name": "so_angle", "value": "={{ $('Lấy link từ chat').first().json.so_angle || 3 }}", "type": "number" },
+            { "id": "a3", "name": "tu_khoa_moi_angle", "value": 2, "type": "number" },
+            { "id": "a4", "name": "limit", "value": "={{ $('Lấy link từ chat').first().json.limit || 2 }}", "type": "number" }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "f78ec15b-baa8-4beb-a11b-1f39de22bff3",
+      "name": "Đọc sản phẩm & đánh giá",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [688, 400],
+      "parameters": {
+        "modelId": { "__rl": true, "mode": "list", "value": "models/gemini-3-flash-preview" },
+        "messages": {
+          "values": [
+            {
+              "content": "=Bạn là chuyên gia nghiên cứu sản phẩm và insight khách hàng để phục vụ viết quảng cáo. Dùng công cụ đọc link và tìm kiếm web để đọc kỹ trang sản phẩm dưới đây và các đánh giá (review) thật của khách hàng về sản phẩm này (ngay trên trang, và tìm thêm trên internet nếu có thể).\n\nĐường link sản phẩm: {{ $json.product_url }}\n\nYêu cầu: chỉ dùng thông tin thu thập được, không tự bịa. Nếu không tìm được review nào thì để các mục liên quan là mảng rỗng.\n\nCHỈ trả về DUY NHẤT một object JSON theo đúng cấu trúc sau, không thêm chữ nào khác, không bọc trong dấu ```:\n{\n  \"ten_san_pham\": string,\n  \"mo_ta_ngan\": string,\n  \"nganh_hang\": string,\n  \"gia\": string,\n  \"diem_manh\": [string],\n  \"phan_nan_tu_review\": [string],\n  \"trich_dan_review\": [string nguyên văn khách hàng],\n  \"tu_khoa_reddit_tong_quat\": [3 cụm từ TIẾNG ANH ngắn (2-6 từ) để tìm trên Reddit các thảo luận chung (không nhắc tên sản phẩm hay thương hiệu) về ngành hàng và các vấn đề mà sản phẩm này giải quyết]\n}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": { "googleSearch": true, "urlContext": true },
+        "options": { "maxOutputTokens": 3000, "thinkingBudget": 0 }
+      }
+    },
+    {
+      "id": "f4923bcb-306a-4bb3-93da-2489e50f6d3f",
+      "name": "Parse sản phẩm",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [896, 400],
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nlet text = '';\ntry {\n  const parts = (raw.content && raw.content.parts) || [];\n  text = parts.map(p => p.text || '').join('');\n} catch (e) {\n  text = '';\n}\ntext = text.replace(/```json|```/g, '').trim();\n\nlet product = null;\ntry {\n  const match = text.match(/\\{[\\s\\S]*\\}/);\n  if (!match) throw new Error('Không tìm thấy JSON trong phản hồi Gemini');\n  product = JSON.parse(match[0]);\n} catch (e) {\n  throw new Error('Không parse được JSON sản phẩm từ Gemini: ' + e.message + ' | Raw: ' + text.slice(0, 300));\n}\n\nconst queries = Array.isArray(product.tu_khoa_reddit_tong_quat) ? product.tu_khoa_reddit_tong_quat.map(s => String(s).trim()).filter(Boolean) : [];\n\nif (queries.length === 0) {\n  throw new Error('Gemini không trả về tu_khoa_reddit_tong_quat — không có từ khóa để tìm Reddit.');\n}\n\nreturn [{ json: { product, queries } }];"
+      }
+    },
+    {
+      "id": "3321c19c-1066-4a3d-a124-43e586740f1c",
+      "name": "Reddit khám phá",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [1120, 400],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/fatihtahta~reddit-scraper-search-fast/run-sync-get-dataset-items?build=1.9.64",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ queries: $json.queries, maxPosts: 5, sort: \"relevance\", timeframe: \"all\", scrapeComments: false, includeNsfw: false }) }}",
+        "options": { "timeout": 300000 }
+      }
+    },
+    {
+      "id": "7c9b9179-928d-4a18-86c6-5c0097d7048f",
+      "name": "Gom mẫu Reddit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1344, 400],
+      "parameters": {
+        "jsCode": "const seen = new Set();\nconst lines = [];\nfor (const item of $input.all()) {\n  const post = item.json;\n  if (post.kind && post.kind !== 'post') continue;\n  const id = post.id || post.permalink || post.url;\n  if (id && seen.has(id)) continue;\n  if (id) seen.add(id);\n  const title = post.title || '';\n  if (!title) continue;\n  const body = (post.body || '').slice(0, 400);\n  lines.push('- ' + title + (body ? ': ' + body : ''));\n  if (lines.length >= 15) break;\n}\n\nconst product = $('Parse sản phẩm').first().json.product;\n\nreturn [{ json: { product, reddit_samples: lines.join('\\n') } }];"
+      }
+    },
+    {
+      "id": "e4b98a21-2878-4af2-8ef8-754c34531cf0",
+      "name": "Phân loại angle",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [1568, 400],
+      "parameters": {
+        "modelId": { "__rl": true, "mode": "list", "value": "models/gemini-3-flash-preview" },
+        "messages": {
+          "values": [
+            {
+              "content": "=Bạn là chuyên gia chiến lược quảng cáo và nghiên cứu khách hàng trên Reddit cho thị trường Mỹ.\n\nSản phẩm: {{ $json.product.ten_san_pham }}\nMô tả: {{ $json.product.mo_ta_ngan }}\nNgành hàng: {{ $json.product.nganh_hang }}\nĐiểm mạnh: {{ ($json.product.diem_manh || []).join(\", \") }}\nPhàn nàn từ review khách hàng: {{ ($json.product.phan_nan_tu_review || []).join(\"; \") }}\n\nMẫu thảo luận Reddit liên quan đến ngành hàng này:\n{{ $json.reddit_samples }}\n\nDựa trên các thông tin trên, hãy phân loại {{ $(\"Cấu hình\").first().json.so_angle }} góc độ (angle) marketing khác biệt cho sản phẩm này — mỗi angle nhắm vào một nhóm khách hàng hoặc một nỗi đau/mong muốn khác nhau.\n\nCHỈ trả về DUY NHẤT một mảng JSON theo đúng cấu trúc sau, không thêm chữ nào khác, không bọc trong dấu ```:\n[\n  {\n    \"angle\": string (tên ngắn gọn của angle),\n    \"khach_hang_muc_tieu\": string,\n    \"noi_dau_chinh\": string,\n    \"mong_muon\": string,\n    \"bang_chung\": string (trích ngắn từ review hoặc Reddit làm bằng chứng),\n    \"keywords\": [{{ $(\"Cấu hình\").first().json.tu_khoa_moi_angle }} cụm từ TIẾNG ANH để tìm trên Reddit, viết theo cách người dùng Mỹ thật sự than phiền hoặc hỏi đáp (ví dụ: tried everything, waste of money, nothing works, recommendations for...), 2-6 từ, KHÔNG dùng ngôn ngữ quảng cáo, không trùng ý nhau]\n  }\n]"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": { "maxOutputTokens": 2000, "thinkingBudget": 0 }
+      }
+    },
+    {
+      "id": "d1def6be-7d91-46e1-bed0-3d87d927643f",
+      "name": "Tách angle → từ khóa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1776, 400],
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nlet text = '';\ntry {\n  const parts = (raw.content && raw.content.parts) || [];\n  text = parts.map(p => p.text || '').join('');\n} catch (e) {\n  text = '';\n}\ntext = text.replace(/```json|```/g, '').trim();\n\nlet angles = null;\ntry {\n  const match = text.match(/\\[[\\s\\S]*\\]/);\n  if (!match) throw new Error('Không tìm thấy mảng JSON trong phản hồi Gemini');\n  angles = JSON.parse(match[0]);\n} catch (e) {\n  throw new Error('Không parse được JSON angle từ Gemini: ' + e.message + ' | Raw: ' + text.slice(0, 300));\n}\n\nif (!Array.isArray(angles) || angles.length === 0) {\n  throw new Error('Gemini không trả về danh sách angle hợp lệ.');\n}\n\nconst keywordToAngle = {};\nconst queriesSeen = new Set();\nconst queries = [];\n\nfor (const a of angles) {\n  const angleName = a.angle || 'Khác';\n  const kws = Array.isArray(a.keywords) ? a.keywords : [];\n  for (const kw of kws) {\n    const k = String(kw).trim();\n    if (!k) continue;\n    const key = k.toLowerCase();\n    if (queriesSeen.has(key)) continue;\n    queriesSeen.add(key);\n    queries.push(k);\n    keywordToAngle[k] = angleName;\n  }\n}\n\nif (queries.length === 0) {\n  throw new Error('Không có từ khóa nào được tạo ra từ các angle.');\n}\n\nconst limit = $('Cấu hình').first().json.limit;\n\nreturn [{ json: { queries, keyword_to_angle: keywordToAngle, angles, limit } }];"
+      }
+    },
+    {
+      "id": "7df7baaa-7bbb-4700-aa01-9bbb614f4d00",
+      "name": "Lấy bài + bình luận",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [2000, 400],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/fatihtahta~reddit-scraper-search-fast/run-sync-get-dataset-items?build=1.9.64",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ queries: $json.queries, maxPosts: $json.limit, sort: \"relevance\", timeframe: \"all\", scrapeComments: true, includeNsfw: false }) }}",
+        "options": { "timeout": 300000 }
+      }
+    },
+    {
+      "id": "66870b00-d41d-4686-ada2-59b7711fccbb",
+      "name": "Ghép bài & bình luận",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2224, 400],
+      "parameters": {
+        "jsCode": "const cfgItem = $('Tách angle → từ khóa').first().json;\nconst keywordToAngle = cfgItem.keyword_to_angle || {};\n\nconst postsById = {};\nconst postOrder = [];\nconst commentsByPost = {};\n\nfor (const item of $input.all()) {\n  const rec = item.json;\n  const kind = rec.kind || '';\n  const looksLikeComment = kind === 'comment' || (rec.title === undefined && (rec.postId || rec.post_id || rec.link_id || rec.parentId));\n\n  if (!looksLikeComment && (kind === 'post' || rec.title)) {\n    const id = rec.id || rec.permalink || rec.url;\n    if (!id) continue;\n    if (!postsById[id]) {\n      postsById[id] = rec;\n      postOrder.push(id);\n    }\n    continue;\n  }\n\n  let postId = rec.postId || rec.post_id || rec.link_id || rec.parentId || '';\n  postId = String(postId).replace(/^t3_/, '').replace(/^t1_/, '');\n  if (!postId) continue;\n  if (!commentsByPost[postId]) commentsByPost[postId] = [];\n  commentsByPost[postId].push(rec);\n}\n\nconst results = [];\n\nfor (const id of postOrder) {\n  if (results.length >= 30) break;\n  const post = postsById[id];\n  const title = post.title || '';\n  if (!title) continue;\n  const body = post.body || '';\n  const comments = (commentsByPost[id] || []).slice().sort((a, b) => (b.score || 0) - (a.score || 0));\n\n  if (!(body.length > 30 || comments.length >= 2)) continue;\n\n  const topComments = comments.slice(0, 15).map(c => '- ' + ((c.body || c.text || '').slice(0, 300)));\n\n  const keyword = post.query || '';\n  const angle = keywordToAngle[keyword] || 'Khác';\n\n  results.push({\n    json: {\n      angle,\n      keyword,\n      title,\n      content: body.slice(0, 1000),\n      comments: topComments.join('\\n'),\n      url: post.url || ('https://reddit.com' + (post.permalink || ''))\n    }\n  });\n}\n\nreturn results;"
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "b1a4597d-b187-484d-a693-b5e645353e0c",
+      "name": "Có bài viết?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [2448, 400],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 1 },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.title }}",
+              "operator": { "type": "string", "operation": "notEmpty" },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5eea94de-c975-4c46-9745-3fa80ad78cd6",
+      "name": "Phân tích khách hàng",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [2656, 256],
+      "parameters": {
+        "modelId": { "__rl": true, "mode": "list", "value": "models/gemini-3-flash-preview" },
+        "messages": {
+          "values": [
+            {
+              "content": "=Bạn là chuyên gia nghiên cứu chân dung khách hàng (Avatar Research) để viết quảng cáo. Hãy phân tích bài viết Reddit và các bình luận dưới đây, thuộc angle marketing: {{ $json.angle }}.\n\nTừ khóa tìm kiếm: {{ $json.keyword }}\nTiêu đề: {{ $json.title }}\nNội dung bài viết: {{ $json.content }}\nBình luận:\n{{ $json.comments }}\n\nSắp xếp phân tích vào ĐÚNG 8 mục sau, theo đúng thứ tự, dựa trên CẢ bài viết và bình luận. Viết ngắn gọn bằng tiếng Việt (mỗi mục 1-3 gạch đầu dòng). Riêng mục 5 và các câu trích dẫn: giữ NGUYÊN VĂN tiếng Anh trong ngoặc kép, kèm tạm dịch. Chỉ dùng thông tin có trong bài và bình luận; mục nào không được đề cập thì ghi \"Không có thông tin\", không tự bịa.\n\n1. Emotions (Cảm xúc): Họ đang cảm thấy gì hằng ngày liên quan đến vấn đề? (căng thẳng, lo lắng, hy vọng, xấu hổ, bực bội...)\n2. Stories & Experiences (Câu chuyện & Trải nghiệm): Câu chuyện/tình huống cụ thể họ kể về bản thân hoặc người khác.\n3. Solutions (Giải pháp): Họ đã thử gì? Cái gì không hiệu quả và vì sao? Họ thật sự đang tìm giải pháp kiểu gì?\n4. Demographics (Nhân khẩu học): Tuổi, giới tính, nơi sống, nghề nghiệp, giai đoạn cuộc sống, ngân sách — chỉ nêu những gì bài/bình luận cho biết hoặc gợi ý rõ (ghi \"(suy đoán)\" nếu là suy luận).\n5. Buzzwords & Language (Từ ngữ đặc trưng): Các từ/cụm từ nguyên văn họ dùng khi nói về vấn đề hoặc kết quả mong muốn — dùng được cho hook/tiêu đề quảng cáo.\n6. Questions (Câu hỏi): Họ đang hỏi hoặc tìm kiếm điều gì?\n7. Struggles & Fears (Khó khăn & Nỗi sợ): Phiền toái hằng ngày là gì? Điều gì họ không muốn xảy ra lần nữa?\n8. Any Other Insights (Insight khác): Bất cứ điều gì giúp hiểu cách họ suy nghĩ, nói chuyện và ra quyết định mua.\n\nTrình bày mỗi mục với tiêu đề in đậm đúng như trên. Không viết lời mở đầu hay kết luận."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": { "maxOutputTokens": 3000, "thinkingBudget": 0 }
+      }
+    },
+    {
+      "id": "b5e0ea52-3044-4b62-82d0-7d5cb37b77ce",
+      "name": "Tổng hợp báo cáo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2880, 400],
+      "parameters": {
+        "jsCode": "const product = $('Parse sản phẩm').first().json.product;\nconst angles = $('Tách angle → từ khóa').first().json.angles;\n\nconst inputItems = $input.all();\nconst hasAnalysis = inputItems.length > 0 && inputItems.some(it => it.json && it.json.content);\n\nconst postItems = $('Ghép bài & bình luận').all().filter(it => it.json && it.json.title);\n\nfunction getAnalysisText(i) {\n  const analysisItem = inputItems[i];\n  if (!analysisItem) return '';\n  let text = '';\n  try {\n    const parts = (analysisItem.json.content && analysisItem.json.content.parts) || [];\n    text = parts.map(p => p.text || '').join('');\n  } catch (e) {\n    text = '';\n  }\n  if (!text) text = analysisItem.json.text || JSON.stringify(analysisItem.json);\n  return text;\n}\n\nlet report = '# Nghiên cứu khách hàng: ' + (product.ten_san_pham || '') + '\\n\\n';\nreport += '**Mô tả:** ' + (product.mo_ta_ngan || '') + '\\n';\nreport += '**Ngành hàng:** ' + (product.nganh_hang || '') + ' | **Giá:** ' + (product.gia || '') + '\\n';\nreport += '**Điểm mạnh:** ' + (Array.isArray(product.diem_manh) ? product.diem_manh.join('; ') : '') + '\\n';\nreport += '**Phàn nàn từ review:** ' + (Array.isArray(product.phan_nan_tu_review) ? product.phan_nan_tu_review.join('; ') : '') + '\\n\\n';\n\nif (!hasAnalysis || postItems.length === 0) {\n  report += '> Không tìm thấy bài Reddit phù hợp cho các angle dưới đây. Chỉ có tóm tắt sản phẩm và angle.\\n\\n';\n}\n\nconst postsByAngle = [];\n\nfor (const a of angles) {\n  report += '## Angle: ' + (a.angle || '') + '\\n';\n  report += '- Khách hàng mục tiêu: ' + (a.khach_hang_muc_tieu || '') + '\\n';\n  report += '- Nỗi đau chính: ' + (a.noi_dau_chinh || '') + '\\n';\n  report += '- Mong muốn: ' + (a.mong_muon || '') + '\\n\\n';\n\n  const analysisForAngle = [];\n  const postsForAngle = [];\n  if (hasAnalysis) {\n    for (let i = 0; i < postItems.length; i++) {\n      const post = postItems[i].json;\n      if (post.angle !== a.angle) continue;\n      const text = getAnalysisText(i);\n      analysisForAngle.push('### ' + post.title + '\\nNguồn: ' + post.url + '\\nTừ khóa: ' + post.keyword + '\\n\\n' + text);\n      postsForAngle.push({ title: post.title, url: post.url, keyword: post.keyword, analysis: text });\n    }\n  }\n\n  if (analysisForAngle.length > 0) {\n    report += analysisForAngle.join('\\n\\n---\\n\\n') + '\\n\\n';\n  } else {\n    report += '_Không có bài Reddit nào cho angle này._\\n\\n';\n  }\n\n  postsByAngle.push({\n    angle: a.angle || '',\n    khach_hang_muc_tieu: a.khach_hang_muc_tieu || '',\n    noi_dau_chinh: a.noi_dau_chinh || '',\n    mong_muon: a.mong_muon || '',\n    bang_chung: a.bang_chung || '',\n    posts: postsForAngle\n  });\n}\n\nconst khacPosts = [];\nif (hasAnalysis) {\n  for (let i = 0; i < postItems.length; i++) {\n    const post = postItems[i].json;\n    if (post.angle !== 'Khác') continue;\n    const text = getAnalysisText(i);\n    khacPosts.push({ title: post.title, url: post.url, keyword: post.keyword, analysis: text });\n  }\n}\nif (khacPosts.length > 0) {\n  postsByAngle.push({\n    angle: 'Khác',\n    khach_hang_muc_tieu: '',\n    noi_dau_chinh: '',\n    mong_muon: '',\n    bang_chung: '',\n    posts: khacPosts\n  });\n}\n\nreturn [{ json: { san_pham: product, angles, so_bai: postItems.length, report, posts_by_angle: postsByAngle } }];"
+      }
+    },
+    {
+      "id": "d322f3c2-4eac-407a-9120-6cacb1ee3ee9",
+      "name": "Tách doc theo angle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3104, 400],
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst product = data.san_pham || {};\nconst postsByAngle = data.posts_by_angle || [];\n\nconst productSummary = '**Sản phẩm:** ' + (product.ten_san_pham || '') + '\\n' +\n  '**Mô tả:** ' + (product.mo_ta_ngan || '') + '\\n' +\n  '**Ngành hàng:** ' + (product.nganh_hang || '') + ' | **Giá:** ' + (product.gia || '');\n\nconst results = [];\n\nfor (const a of postsByAngle) {\n  const angleName = a.angle || 'Khác';\n  let body = productSummary + '\\n\\n';\n  body += '## Angle: ' + angleName + '\\n';\n  if (a.khach_hang_muc_tieu) body += '- Khách hàng mục tiêu: ' + a.khach_hang_muc_tieu + '\\n';\n  if (a.noi_dau_chinh) body += '- Nỗi đau chính: ' + a.noi_dau_chinh + '\\n';\n  if (a.mong_muon) body += '- Mong muốn: ' + a.mong_muon + '\\n';\n  if (a.bang_chung) body += '- Bằng chứng: ' + a.bang_chung + '\\n';\n  body += '\\n';\n\n  const posts = a.posts || [];\n  if (posts.length === 0) {\n    body += '_Không có bài Reddit nào cho angle này._\\n';\n  } else {\n    const sections = posts.map(p => '### ' + p.title + '\\nNguồn: ' + p.url + '\\nTừ khóa: ' + p.keyword + '\\n\\n' + p.analysis);\n    body += sections.join('\\n\\n---\\n\\n');\n  }\n\n  results.push({\n    json: {\n      angle: angleName,\n      title: (product.ten_san_pham || 'Sản phẩm') + ' – Angle: ' + angleName,\n      body\n    }\n  });\n}\n\nreturn results;"
+      }
+    },
+    {
+      "id": "1168e781-a195-494d-b153-7dab7a1afb0e",
+      "name": "Tạo doc angle",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [3328, 400],
+      "parameters": {
+        "folderId": "YOUR_GOOGLE_DRIVE_FOLDER_ID",
+        "title": "={{ $json.title }}"
+      }
+    },
+    {
+      "id": "e2aad885-9d54-4979-b13f-f0c0c27d65cc",
+      "name": "Ghi nội dung doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [3536, 400],
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            { "action": "insert", "text": "={{ $('Tách doc theo angle').item.json.body }}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "16e2ddf8-07d6-4900-a5d1-ae1a97957228",
+      "name": "Kết quả cuối",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3760, 400],
+      "parameters": {
+        "jsCode": "const base = $('Tổng hợp báo cáo').first().json;\nconst titles = $('Tách doc theo angle').all();\nconst created = $('Tạo doc angle').all();\nconst updates = $input.all();\nconst product = base.san_pham || {};\n\nconst angleInfo = {};\nfor (const a of (base.posts_by_angle || [])) angleInfo[a.angle] = a;\n\nconst docs = [];\nfor (let i = 0; i < updates.length; i++) {\n  const docId = updates[i].json.documentId || (created[i] ? created[i].json.id : '');\n  const angle = titles[i] ? titles[i].json.angle : '';\n  const title = titles[i] ? titles[i].json.title : '';\n  docs.push({\n    angle,\n    title,\n    url: 'https://docs.google.com/document/d/' + docId + '/edit'\n  });\n}\n\nlet msg = '**Sản phẩm:** ' + (product.ten_san_pham || '(không rõ tên)') + '\\n\\n';\nif (docs.length > 0) {\n  msg += '**Các angle & Google Doc:**\\n\\n';\n  for (const d of docs) {\n    const a = angleInfo[d.angle] || {};\n    let line = '- **' + d.angle + '**';\n    if (a.khach_hang_muc_tieu) line += ' — ' + a.khach_hang_muc_tieu;\n    if (a.noi_dau_chinh) line += '; nỗi đau: ' + a.noi_dau_chinh;\n    line += '\\n  [Mở Google Doc](' + d.url + ')';\n    msg += line + '\\n';\n  }\n} else {\n  msg += '_Không tạo được Google Doc nào._\\n';\n}\nmsg += '\\nTổng số bài Reddit đã phân tích: ' + (base.so_bai || 0);\n\nreturn [{ json: { output: msg, report: base.report, so_bai: base.so_bai, angles: base.angles, docs } }];"
+      }
+    },
+    {
+      "id": "1273b054-a144-49a5-9cd8-c43f9d5cf675",
+      "name": "Nhắc gửi link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [464, 624],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "r1", "name": "output", "value": "Bạn gửi giúp mình link sản phẩm (bắt đầu bằng http) nhé.\nVí dụ: https://... 3 angle 2 bài", "type": "string" }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Khi nhận tin nhắn chat": { "main": [[{ "node": "Lấy link từ chat", "type": "main", "index": 0 }]] },
+    "Lấy link từ chat": { "main": [[{ "node": "Có link?", "type": "main", "index": 0 }]] },
+    "Có link?": { "main": [[{ "node": "Cấu hình", "type": "main", "index": 0 }], [{ "node": "Nhắc gửi link", "type": "main", "index": 0 }]] },
+    "Cấu hình": { "main": [[{ "node": "Đọc sản phẩm & đánh giá", "type": "main", "index": 0 }]] },
+    "Đọc sản phẩm & đánh giá": { "main": [[{ "node": "Parse sản phẩm", "type": "main", "index": 0 }]] },
+    "Parse sản phẩm": { "main": [[{ "node": "Reddit khám phá", "type": "main", "index": 0 }]] },
+    "Reddit khám phá": { "main": [[{ "node": "Gom mẫu Reddit", "type": "main", "index": 0 }]] },
+    "Gom mẫu Reddit": { "main": [[{ "node": "Phân loại angle", "type": "main", "index": 0 }]] },
+    "Phân loại angle": { "main": [[{ "node": "Tách angle → từ khóa", "type": "main", "index": 0 }]] },
+    "Tách angle → từ khóa": { "main": [[{ "node": "Lấy bài + bình luận", "type": "main", "index": 0 }]] },
+    "Lấy bài + bình luận": { "main": [[{ "node": "Ghép bài & bình luận", "type": "main", "index": 0 }]] },
+    "Ghép bài & bình luận": { "main": [[{ "node": "Có bài viết?", "type": "main", "index": 0 }]] },
+    "Có bài viết?": { "main": [[{ "node": "Phân tích khách hàng", "type": "main", "index": 0 }], [{ "node": "Tổng hợp báo cáo", "type": "main", "index": 0 }]] },
+    "Phân tích khách hàng": { "main": [[{ "node": "Tổng hợp báo cáo", "type": "main", "index": 0 }]] },
+    "Tổng hợp báo cáo": { "main": [[{ "node": "Tách doc theo angle", "type": "main", "index": 0 }]] },
+    "Tách doc theo angle": { "main": [[{ "node": "Tạo doc angle", "type": "main", "index": 0 }]] },
+    "Tạo doc angle": { "main": [[{ "node": "Ghi nội dung doc", "type": "main", "index": 0 }]] },
+    "Ghi nội dung doc": { "main": [[{ "node": "Kết quả cuối", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "executionTimeout": 180 }
+}
